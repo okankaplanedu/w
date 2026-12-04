@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Harmony Builder v11 — Stanza Aria</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#0d0705;color:#f5e6d3;overflow:hidden;font-family:system-ui,-apple-system,sans-serif}
+#stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+#glWrap{position:absolute;inset:0}
+#prog{position:absolute;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,#ffb86b,#ff6f91);z-index:30;transition:width .5s}
+.hudtop{position:absolute;top:8px;left:10px;z-index:20;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:10px;font-family:ui-monospace,monospace;opacity:.8;max-width:92vw}
+.hudtop span{background:rgba(26,15,8,.55);border:1px solid #5a3a22;padding:1px 7px;border-radius:9px}
+.hudtop .brand{font-family:'Archivo Black',sans-serif;color:#ffb86b;letter-spacing:.05em;font-size:11px}
+.dock{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:21;display:flex;gap:8px}
+.dock button{width:34px;height:34px;border-radius:50%;border:1px solid #8a5a33;background:rgba(26,15,8,.75);color:#ffd28a;font-size:14px;line-height:1;cursor:pointer;backdrop-filter:blur(6px)}
+#panel{display:none;position:absolute;bottom:54px;left:50%;transform:translateX(-50%);z-index:20;width:min(520px,94vw);max-height:44vh;overflow:auto;background:rgba(26,15,8,.88);border:1px solid #5a3a22;border-radius:12px;padding:10px 12px;backdrop-filter:blur(8px);font-size:12px}
+#panel.open{display:block}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+#panel label{display:flex;align-items:center;gap:4px;color:#f5d9b8}
+#panel details{margin-top:4px}#panel summary{cursor:pointer;color:#ffb86b}
+#panel input[type=text]{background:#1a0f08;color:#f5e6d3;border:1px solid #5a3a22;border-radius:6px;padding:2px 6px;font-size:12px}
+.pb{background:#1a0f08;color:#ffd28a;border:1px solid #8a5a33;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}
+.hint{font-size:10px;opacity:.5;margin-top:6px}
+#loading{position:absolute;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(13,7,5,.85);color:#ffd28a;font-size:16px;text-align:center;padding:20px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/okankaplanedu/aria-builder@main/samples.js"></script>
+</head>
+<body>
+<div id="stage">
+  <div id="glWrap"></div><div id="prog"></div><div id="loading" role="status">Loading…</div>
+  <div class="hudtop"><span class="brand">HARMONY BUILDER</span><span id="hudInst">—</span><span id="hudChord">Ready</span></div>
+  <div class="dock">
+    <button id="playBtn" aria-label="Play or pause (Space)" title="Play / pause">▶</button>
+    <button id="gearBtn" aria-label="Settings" title="Settings">⚙</button>
+  </div>
+  <div id="panel">
+    <div class="row">
+      <button id="restartBtn" class="pb">Restart</button>
+      <label>Seed <input id="seedInp" type="text" inputmode="numeric" placeholder="random" style="width:90px"></label>
+      <button id="recBtn" class="pb">Rec</button><button id="midiBtn" class="pb">MIDI</button><button id="fsBtn" class="pb">Full</button>
+      <label>Gain <input id="gainSlider" type="range" min="0" max="150" value="85" style="width:70px"><b id="gainVal">85%</b></label>
+    </div>
+    <details><summary>Mix</summary><div class="row">
+      <label>Reverb <input id="reverbSlider" type="range" min="0" max="100" value="38" style="width:64px"></label>
+      <label>Echo <input id="echoSlider" type="range" min="0" max="20" value="4" style="width:64px"></label>
+      <label>Warmth <input id="warmSlider" type="range" min="0" max="100" value="65" style="width:64px"></label>
+      <label>oboe <input data-inst="oboe" type="range" min="0" max="150" value="100" style="width:50px"></label>
+      <label>clarinet <input data-inst="clarinet" type="range" min="0" max="150" value="100" style="width:50px"></label>
+      <label>flute <input data-inst="flute" type="range" min="0" max="150" value="100" style="width:50px"></label>
+      <label>horn <input data-inst="horn" type="range" min="0" max="150" value="100" style="width:50px"></label>
+      <label>bassoon <input data-inst="bassoon" type="range" min="0" max="150" value="100" style="width:50px"></label>
+      <label>harp <input data-inst="harp" type="range" min="0" max="150" value="100" style="width:50px"></label>
+      <label>cello <input data-inst="cello" type="range" min="0" max="150" value="100" style="width:50px"></label>
+      <label>pizz <input data-inst="celloPizz" type="range" min="0" max="150" value="100" style="width:50px"></label>
+      <label>bass <input data-inst="contrabass" type="range" min="0" max="150" value="100" style="width:50px"></label>
+    </div></details>
+    <details><summary>Composer (applies from the next piece)</summary><div class="row">
+      <label>Contour <input id="contourSlider" type="range" min="0" max="200" value="50" style="width:64px"></label>
+      <label>Rest <input id="restSlider" type="range" min="0" max="200" value="150" style="width:64px"></label>
+      <label>Motif <input id="motifSlider" type="range" min="0" max="200" value="100" style="width:64px"></label>
+      <label>Coda <input id="codaSlider" type="range" min="0" max="200" value="185" style="width:64px"></label>
+    </div></details>
+    <div class="hint">Space: play/pause · R: restart · F: fullscreen · 9/8, 54–62 BPM, 60 bars (~3 min): prelude · stanza · interlude · stanza · coda · endless, each piece new</div>
+  </div>
+</div>
+<script>
+'use strict';
+const SCALES=[[0,2,4,5,7,9,11],[0,2,3,5,7,8,10]],ROOTS=[65,55,56,57,58,60,61,62];
+const NN=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const $=id=>document.getElementById(id),val=id=>Number($(id).value);
+const pc12=m=>((Math.round(m)%12)+12)%12,midiName=m=>NN[pc12(m)]+(Math.floor(m/12)-1);
+const fit=(n,lo,hi)=>{while(n<lo)n+=12;while(n>hi)n-=12;return n;};
+const above=(p,ref)=>{let n=p;while(n<ref)n+=12;while(n>=ref+12)n-=12;return n;};
+const ic1=(a,b)=>{const x=Math.abs(pc12(a)-pc12(b));return Math.min(x,12-x)===1;};
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const randSeed=()=>Math.floor(Math.random()*1e9);
+let eng=null,running=false,cur=null,pieceNo=0,curSec=0;
+const playBtn=$('playBtn'),hudInst=$('hudInst'),hudChord=$('hudChord');
+
+// ---------- WARM 3D SPACE ----------
+const LOW=innerWidth<700, RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wrap=$('glWrap');
+let scene,camera,renderer,physWorld=null,galaxy,camTarget,lookTarget,nextWp=0;
+const planets=[],asteroids=[];
+if(window.THREE){
+  scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(0x1a0c06,0.007);
+  camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,400); camera.position.set(0,18,42);
+  renderer=new THREE.WebGLRenderer({antialias:!LOW}); renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(LOW?1:Math.min(devicePixelRatio,1.5)); wrap.appendChild(renderer.domElement);
+  scene.add(new THREE.AmbientLight(0x6b4a33,1.4)); scene.add(new THREE.PointLight(0xffc27a,3.2,120));
+  const sc=document.createElement('canvas'); sc.width=sc.height=64;
+  const sg=sc.getContext('2d'),grd=sg.createRadialGradient(32,32,0,32,32,32);
+  grd.addColorStop(0,'rgba(255,255,255,1)');grd.addColorStop(.25,'rgba(255,225,185,.85)');grd.addColorStop(.55,'rgba(255,160,110,.18)');grd.addColorStop(.82,'rgba(0,0,0,0)');
+  sg.fillStyle=grd;sg.fillRect(0,0,64,64);
+  const starTex=new THREE.CanvasTexture(sc);
+  const N=LOW?1500:4000,gp=new Float32Array(N*3),gc=new Float32Array(N*3);
+  for(let i=0;i<N;i++){
+    const r=Math.pow(Math.random(),.7)*95+3,ang=(i%3)*(Math.PI*2/3)+r*.14+(Math.random()-.5)*.55;
+    gp[i*3]=Math.cos(ang)*r;gp[i*3+1]=(Math.random()-.5)*(8-r*.05);gp[i*3+2]=Math.sin(ang)*r;
+    const m=Math.min(1,r/80);gc[i*3]=1-.05*m;gc[i*3+1]=.86-.34*m;gc[i*3+2]=.55;
+  }
+  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(gp,3));gg.setAttribute('color',new THREE.BufferAttribute(gc,3));
+  galaxy=new THREE.Points(gg,new THREE.PointsMaterial({size:1.35,map:starTex,vertexColors:true,transparent:true,opacity:.92,depthWrite:false,blending:THREE.AdditiveBlending}));
+  scene.add(galaxy);
+  const bp=new Float32Array(1200*3);for(let i=0;i<bp.length;i++)bp[i]=(Math.random()-.5)*260;
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(bp,3));
+  scene.add(new THREE.Points(bg,new THREE.PointsMaterial({size:.85,map:starTex,color:0xffe6cc,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending})));
+  if(window.CANNON){physWorld=new CANNON.World();physWorld.gravity.set(0,0,0);}
+  const astGeo=new THREE.DodecahedronGeometry(.28,0),astMat=new THREE.MeshStandardMaterial({color:0x9a7b66,roughness:.85,metalness:.2});
+  for(let i=0;i<(LOW?60:180);i++){
+    const am=new THREE.Mesh(astGeo,astMat),ar=11+Math.random()*24,aa=Math.random()*Math.PI*2;
+    am.position.set(Math.cos(aa)*ar,(Math.random()-.5)*4.5,Math.sin(aa)*ar);am.scale.setScalar(.4+Math.random()*1.2);scene.add(am);
+    asteroids.push({mesh:am,r:ar,a:aa,spd:.04+Math.random()*.08,rx:Math.random()*.02,ry:Math.random()*.02});
+  }
+  const cols=[0xff8a5c,0xffd28a,0xf2a65a,0xff6f91,0xffb86b,0xe8887a,0xf7d794],names=['oboe','flute','harp','horn','cello','celloPizz','contrabass'];
+  names.forEach((nm,i)=>{
+    const mesh=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex,color:cols[i],transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending}));
+    mesh.scale.set(7,7,1);mesh.position.set((Math.random()-.5)*70,(Math.random()-.5)*24,(Math.random()-.5)*70);scene.add(mesh);
+    let body=null;
+    if(physWorld){body=new CANNON.Body({mass:1,shape:new CANNON.Sphere(2)});body.position.set(mesh.position.x,mesh.position.y,mesh.position.z);
+      body.velocity.set((Math.random()-.5)*.5,(Math.random()-.5)*.2,(Math.random()-.5)*.5);physWorld.addBody(body);}
+    planets.push({inst:nm,mesh,body,pulse:0});
+  });
+  camTarget=new THREE.Vector3(0,12,42);lookTarget=new THREE.Vector3(0,0,0);
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+}
+const ampBuf=new Uint8Array(128);
+function drainUI(){}
+function animateGL(now){
+  requestAnimationFrame(animateGL); drainUI();
+  if(!renderer) return;
+  const t=now*.001,en=[.6,.8,.95,1.1,1.35,.8,.35][curSec]||1;
+  asteroids.forEach(a=>{a.a+=a.spd*.004*en;a.mesh.position.x=Math.cos(a.a)*a.r;a.mesh.position.z=Math.sin(a.a)*a.r;a.mesh.rotation.x+=a.rx;a.mesh.rotation.y+=a.ry;});
+  if(physWorld)physWorld.step(1/60);
+  let amp=0;
+  if(eng&&running){const w=eng.ana.getValue();let sm=0;for(let i=0;i<w.length;i++)sm+=Math.abs(w[i]);amp=(sm/w.length)*4;}
+  const tf=50+en*8+amp*4;
+  if(Math.abs(camera.fov-tf)>.05){camera.fov+=(tf-camera.fov)*.03;camera.updateProjectionMatrix();}
+  scene.fog.density+=((curSec>=6?.012:.006)-scene.fog.density)*.02;
+  galaxy.rotation.y+=.0004*en;
+  planets.forEach(p=>{
+    if(p.body&&physWorld){
+      const dx=-p.body.position.x,dy=-p.body.position.y,dz=-p.body.position.z,d=Math.max(8,Math.hypot(dx,dy,dz));
+      p.body.applyForce(new CANNON.Vec3(dx*.04/d,dy*.04/d,dz*.04/d),p.body.position);
+      p.mesh.position.set(p.body.position.x,p.body.position.y,p.body.position.z);
+    }
+    p.pulse*=.93;const s=7+p.pulse*(6+amp*4);p.mesh.scale.set(s,s,1);
+  });
+  if(t>nextWp){
+    nextWp=t+(RM?30:7+Math.random()*5);
+    camTarget.set((Math.random()-.5)*80,(Math.random()-.5)*34,(Math.random()-.5)*80);
+    lookTarget.set((Math.random()-.5)*28,(Math.random()-.5)*12,(Math.random()-.5)*28);
+  }
+  camera.position.lerp(camTarget,RM?.002:.012);camera.lookAt(lookTarget);renderer.render(scene,camera);
+}
+requestAnimationFrame(animateGL);
+
+// ================= TONE.JS ENGINE: Sampler only (no oscillators, no synths, no LFO vibrato) =================
+// Chain per instrument: Sampler -> Filter(-24 dB/oct lowpass) -> EQ3 -> Channel -> pieceG -> master chain
+const INST={ // [sample set, lowpass Hz, pan, dB, EQ3 low/mid/high]
+ oboe:['oboe',1350,-.1,-3,[0,-1,-2]], clarinet:['oboe',980,-.05,-2,[2,-3,-4]],
+ flute:['flute',1350,.15,-5,[0,0,-3]], horn:['horn',1100,-.15,-3,[1,-1,-3]],
+ bassoon:['cello',480,-.2,-3,[3,-2,-6]], harp:['harp',1350,.25,-3,[0,0,-2]],
+ cello:['cello',880,-.2,-3,[2,-1,-4]], celloPizz:['celloPizz',1100,-.06,-3,[1,0,-3]],
+ contrabass:['contrabass',480,0,-3,[3,-2,-6]]};
+const FAM={oboe:'w',clarinet:'w',flute:'w',horn:'w',bassoon:'w',cello:'s',celloPizz:'s',contrabass:'s'};
+const RNG={};   // playable midi range per sample set
+function namedMidi(s){const m=/^([A-G])([b#]?)(-?\d+)$/.exec(s);if(!m)return 60;return(Number(m[3])+1)*12+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='b'?-1:m[2]==='#'?1:0);}
+function decodeData(s){const t=atob(s.substring(s.indexOf(',')+1)),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer;}
+function detectCents(buf,nom){   // measured pitch error of a recording, +/-1 semitone search
+  const sr=buf.sampleRate,d=buf.getChannelData(0),f0=440*Math.pow(2,(nom-69)/12),P=sr/f0;
+  const W=Math.min(8192,Math.floor(d.length*.4)),lo=Math.floor(P*.94),hi=Math.ceil(P*1.06),start=Math.min(Math.floor(sr*.15),d.length-W-hi-2);
+  if(start<0||W<P*4)return 0;
+  const c={};let best=-1,bl=lo;
+  for(let l=lo;l<=hi;l++){let s=0,e1=0,e2=0;for(let i=0;i<W;i++){const a=d[start+i],b=d[start+i+l];s+=a*b;e1+=a*a;e2+=b*b;}c[l]=s/Math.sqrt(e1*e2+1e-9);if(c[l]>best){best=c[l];bl=l;}}
+  if(best<.6)return 0;
+  const y0=c[bl-1]??best,y2=c[bl+1]??best,den=y0-2*best+y2,off=den?.5*(y0-y2)/den:0,cents=1200*Math.log2(sr/(bl+off)/f0);
+  return Math.abs(cents)<=70?cents:0;
+}
+function tune(ab,cents){   // resample once, so every recording sits exactly on pitch (Sampler itself only shifts by whole notes)
+  if(!cents||Math.abs(cents)<3)return ab;
+  const rho=Math.pow(2,-cents/1200),n=Math.floor(ab.length/rho),out=Tone.getContext().createBuffer(ab.numberOfChannels,n,ab.sampleRate);
+  for(let c=0;c<ab.numberOfChannels;c++){const s=ab.getChannelData(c),o=out.getChannelData(c);for(let i=0;i<n;i++){const x=i*rho,k=Math.floor(x),f=x-k;o[i]=(s[k]||0)*(1-f)+(s[k+1]||0)*f;}}
+  return out;
+}
+const dB=v=>v<=.01?-60:20*Math.log10(v);
+async function buildEngine(){
+  const L=$('loading');L.style.display='flex';L.textContent='Starting audio…';
+  if(typeof SAMPLES==='undefined')throw new Error('samples.js could not be loaded');
+  await Tone.start();
+  const tc=Tone.getContext(),pieceG=new Tone.Gain(1),hp=new Tone.Filter(42,'highpass'),
+    fd=new Tone.FeedbackDelay({delayTime:'8n.',feedback:.14,wet:val('echoSlider')/100}),
+    rev=new Tone.Reverb({decay:3.1,preDelay:.04,wet:val('reverbSlider')/100}),
+    comp=new Tone.Compressor(-18,2.4),lim=new Tone.Limiter(-1.5),ana=new Tone.Analyser('waveform',256),rec=new Tone.Recorder();
+  await rev.ready;
+  pieceG.chain(hp,fd,rev,comp,lim,Tone.getDestination());lim.connect(ana);lim.connect(rec);
+  const all=Object.entries(SAMPLES).flatMap(([k,notes])=>Object.entries(notes).map(([n,d])=>({k,n,d}))),tuned={};let done=0;
+  await Promise.all(all.map(async s=>{
+    const ab=await tc.decodeAudioData(decodeData(s.d)),m=namedMidi(s.n);
+    (tuned[s.k]||={})[s.n]=new Tone.ToneAudioBuffer(tune(ab,detectCents(ab,m)));
+    const r=(RNG[s.k]||=[999,0]);r[0]=Math.min(r[0],m);r[1]=Math.max(r[1],m);
+    L.textContent='Loading and tuning samples… '+(++done)+'/'+all.length;
+  }));
+  const S={};
+  for(const[name,[src,hz,pan,vol,eq]]of Object.entries(INST)){
+    const plucked=name==='harp'||name==='celloPizz';
+    const smp=new Tone.Sampler({urls:tuned[src],attack:plucked?.004:.09,release:plucked?.5:.7,curve:'exponential'});
+    const f=new Tone.Filter({frequency:hz,type:'lowpass',rolloff:-24}),q=new Tone.EQ3({low:eq[0],mid:eq[1],high:eq[2]}),ch=new Tone.Channel({volume:vol,pan});
+    smp.chain(f,q,ch,pieceG);S[name]={smp,f,ch,hz,vol};
+  }
+  await Tone.loaded();
+  eng={S,pieceG,fd,rev,ana,rec};L.style.display='none';
+  applyGain();applyWarm();document.querySelectorAll('[data-inst]').forEach(applyInst);
+}
+const applyGain=()=>{if(eng)Tone.getDestination().volume.value=dB(val('gainSlider')/100);};
+const applyWarm=()=>{if(!eng)return;const m=1.25-.5*val('warmSlider')/100;for(const k in eng.S)eng.S[k].f.frequency.value=eng.S[k].hz*m;};
+const applyInst=el=>{if(eng)eng.S[el.dataset.inst].ch.volume.value=eng.S[el.dataset.inst].vol+dB(Number(el.value)/100);};
+
+// ================= COMPOSER: stanza form on a 9/8 barcarolle, 54-62 BPM =================
+// prelude (4) | stanza (24) | interlude run (4) | stanza repeated (24) | coda (4) = 60 bars
+// stanza = 2 lines; line = 12 motifs = 4 groups x [motif, motif, answer]; the oboe states every motif twice
+const NB=60,BEATS=3,RUB=[1.045,.965,.99],REST_S=3,SLEN=[4,24,4,24,4];
+const SECN=['PRELUDE','STANZA','INTERLUDE','STANZA 2','CODA'];
+const SECD=[.42,.62,.5,.78,.4],SEXT=[0,1,1,2,1],SNV=[3,4,3,5,3],SCUR=[0,2,5,4,6];
+const CIRC=[[[0,5,3,4,0,5,3,4],[0,2,5,4,0,3,5,4],[0,3,5,4,0,5,1,4],[0,5,1,4,0,3,4,0]],
+            [[0,5,2,6,0,5,3,4],[0,3,6,2,5,3,4,0],[0,5,3,4,0,2,6,4],[0,2,5,6,0,3,6,4]]];   // chord circles: group chords come from these, no diminished chords
+const INTD=[[3,1,4,4],[3,6,4,4]];
+const BASS=[['pedal','cello'],['pizz','walk','pedal'],['pedal','cello'],['walk','pizz','metro'],['pedal','cello']];
+const ARPS=[['pend'],['pend','cross'],['pend'],['cross','hemi','pend'],['pend']];
+const PAT={pend:[[0,0],[2,1],[4,2],[6,1],[8,0]],cross:[[0,0],[1,2],[3,1],[4,3],[6,2],[7,1]],hemi:[[0,0],[2,1],[4,2],[6,3],[7,2],[8,1]]};
+const RHY=[[3,3,3],[2,1,3,3],[4,2,3],[3,2,1,3],[6,3],[2,1,2,1,3]];   // six 9/8 rhythm cells
+const FAMS=[{arch:[4,5,7,4],cells:[0,1,0,4]},{arch:[4,7,6,2],cells:[1,3,1,4]},{arch:[2,4,6,4],cells:[2,5,2,4]},{arch:[4,6,5,2],cells:[3,0,3,4]},
+            {arch:[5,6,4,2],cells:[5,2,5,0]},{arch:[2,3,5,4],cells:[0,2,0,4]},{arch:[6,7,5,3],cells:[1,0,1,4]},{arch:[3,5,4,2],cells:[2,3,2,0]}];   // eight phrase families
+const HAIR=[.92,.97,1.05];
+const LASTS=(()=>{try{const j=JSON.parse(localStorage.getItem('hbLast')||'null');if(j&&Array.isArray(j.h))return j;}catch(e){}return{h:[]};})();
+const saveLasts=()=>{try{localStorage.setItem('hbLast',JSON.stringify(LASTS));}catch(e){}};
+
+function chordAt(sc,cr,deg,ext){   // warm colours: 7th, major 9th (never a flat 9th), never on a diminished triad
+  const dp=d=>cr+sc[((d%7)+7)%7]+12*Math.floor(d/7),r=dp(deg),pcs=[r,dp(deg+2),dp(deg+4)];
+  if((pcs[2]-r)%12!==7||(pcs[1]-r)%12>4)ext=0;
+  if(ext>=1)pcs.push(dp(deg+6));
+  if(ext>=2){const n=dp(deg+8);if((n-r)%12===2)pcs.push(n);}
+  return pcs;
+}
+function snap(t,deg,rnd){let best=deg,bd=99;for(let o=-1;o<=1;o++)for(const k of[0,2,4]){const c=deg+k+7*o,d=Math.abs(c-t)+rnd()*.01;if(d<bd){bd=d;best=c;}}return best;}
+function genBar(rnd,myT,nextT,base,ap,contour){
+  const seq=[];
+  if(base[0]>=2&&ap){const a=Math.ceil(base[0]/2);seq.push([myT+1,a,1],[myT,base[0]-a]);}else seq.push([myT,base[0]]);
+  let cu=myT;
+  for(let i=1;i<base.length;i++){let st=Math.sign(nextT-cu);if(rnd()<.3)st=st===0?(rnd()<.5?1:-1):(rnd()<.5?0:-st);if(rnd()<contour/700)st*=2;cu=Math.max(-2,Math.min(9,cu+st));seq.push([cu,base[i]]);}
+  return seq;
+}
+function lockSeq(seq,deg,rnd,endLock){   // snapToPcs: strong beats (and phrase ends) on chord tones, never three equal notes
+  let q=0;seq.forEach(x=>{if(q%3===0&&!x[2])x[0]=snap(x[0],deg,rnd);q+=x[1];});
+  if(endLock){const z=seq[seq.length-1];if(!z[2])z[0]=snap(z[0],deg,rnd);}
+  for(let i=2;i<seq.length;i++)if(seq[i][0]===seq[i-1][0]&&seq[i][0]===seq[i-2][0]&&!seq[i][2])seq[i][0]=snap(seq[i][0]+(rnd()<.5?2:-2),deg,rnd);
+  return seq;
+}
+function vary(seq,op,myT,rnd){
+  const cl=d=>Math.max(-2,Math.min(9,d));let s=seq.map(x=>x.slice());
+  if(op==='aug'){const m=[];for(let i=0;i<s.length;i+=2){const a=s[i],b=s[i+1];m.push([a[0],a[1]+(b?b[1]:0)]);}s=m;}
+  else if(op==='seq'){const sh=rnd()<.5?1:-1;s=s.map(([d,u],i)=>[i?cl(d+sh):d,u]);}
+  else if(op==='inv')s=s.map(([d,u])=>[cl(2*myT-d),u]);
+  else if(op==='orn'&&s[0][1]>=3){const[d,u]=s[0];s.splice(0,1,[d,u-2],[d+1,1],[d,1]);}
+  return s;
+}
+function buildTune(P){   // the tune is composed once per piece: 4 motifs, 4 answers, a closing answer, a coda answer
+  const rnd=P.rnd,FM=FAMS[P.fq],cs=CIRC[P.minor][P.circ],G=[cs[0],cs[1],cs[2],4],contour=val('contourSlider'),ap=rnd()<.35,OPS=['seq','orn','aug','inv'];
+  for(let i=3;i>0;i--){const j=Math.floor(rnd()*(i+1));[OPS[i],OPS[j]]=[OPS[j],OPS[i]];}
+  const M=[],V=[];
+  for(let g=0;g<4;g++){
+    const myT=snap(FM.arch[g],G[g],rnd);
+    M[g]=lockSeq(genBar(rnd,myT,FM.arch[(g+1)%4],RHY[FM.cells[g]],ap&&(g===0||g===2),contour),G[g],rnd,false);
+    V[g]=lockSeq(vary(M[g],OPS[g],myT,rnd),G[g],rnd,true);
+  }
+  const order=[];for(let g=0;g<4;g++)order.push([M[g],G[g]],[M[g],G[g]],[V[g],G[g]]);
+  for(let pass=0;pass<3;pass++){const fl=[];order.forEach(([s,d])=>s.forEach(x=>fl.push([x,d])));
+    for(let i=2;i<fl.length;i++){const a=fl[i][0];if(a[0]===fl[i-1][0][0]&&a[0]===fl[i-2][0][0]&&!a[2])a[0]=snap(a[0]+(rnd()<.5?2:-2),fl[i][1],rnd);}}
+  const Vfin=lockSeq(M[3].map(x=>x.slice()),0,rnd,false);Vfin[Vfin.length-1][0]=0;           // second line closes on the tonic
+  const C=lockSeq(genBar(rnd,snap(FM.arch[0],3,rnd),FM.arch[0]-1,RHY[FM.cells[3]],false,contour),3,rnd,true);   // coda answer over IV
+  const all=[...M,...V,Vfin,C].flat().map(x=>x[0]);
+  P.tune={G,M,V,Vfin,C};P.dmin=Math.min(...all);P.dmax=Math.max(...all);
+}
+function newPiece(seed){
+  const rnd=mulberry32(seed>>>0),minor=rnd()<.4?1:0,circ=Math.floor(rnd()*4),form=Math.floor(rnd()*4);
+  const P={seed,rnd,minor,scale:SCALES[minor],root:ROOTS[Math.floor(rnd()*ROOTS.length)],circ,form,fq:Math.floor(rnd()*8),
+    bpm:Math.round((54+rnd()*8)*10)/10,delay:1+((form>>1)&1),ar:Math.floor(rnd()*7),ri:Math.floor(rnd()*4),str:null,arp:null};
+  P.cr=P.root;buildTune(P);return P;
+}
+function planBar(P,k){
+  const rnd=P.rnd,T=P.tune;let si=0,acc=0;while(si<4&&k>=acc+SLEN[si]){acc+=SLEN[si];si++;}
+  const bi=k-acc,final=k===NB-1,codaAmt=val('codaSlider'),FADE=2.5+codaAmt/100,sc=P.scale,cr=P.cr,dp=d=>cr+sc[((d%7)+7)%7]+12*Math.floor(d/7);
+  const spb=60/P.bpm*(si===4?1+bi*.035*codaAmt/100:1),BL=final?(FADE+REST_S)/spb:BEATS,dyn=si===4?Math.max(.2,.42-bi*.035):SECD[si];
+  const pit=(ins,d)=>ins==='horn'||ins==='cello'||ins==='bassoon'?dp(d)-12:ins==='flute'?dp(d)+12:dp(d);
+  const okD=(x,a,b)=>{const r=RNG[INST[x][0]];return!r||(pit(x,a)>=r[0]-3&&pit(x,b)<=r[1]+3);};
+  const mI=['oboe','clarinet','flute'].find(x=>okD(x,P.dmin-1,P.dmax+1))||'oboe';
+  let deg,seq=null,L=null,pe=false,runI=null;
+  if(si===0){deg=T.G[0];if(bi>=1){seq=bi===3?T.V[0]:T.M[0];L='flute';pe=bi===3;}}              // prelude previews the first group
+  else if(si===1||si===3){
+    const dz=(bi/12)|0,r=bi%12,g=(r/3)|0,p=r%3,fin=dz===1&&g===3&&p===2;
+    deg=fin?0:T.G[g];seq=p<2?T.M[g]:(fin?T.Vfin:T.V[g]);
+    if(p<2)L=mI;                                                                                 // the oboe states every motif twice
+    else{const pool=['clarinet','flute','horn','cello','harp','bassoon','clarinet'];let ix=(P.ar+(si===3?3:0)+dz*2+g)%pool.length,x=pool[ix];
+      for(let i=0;i<pool.length&&!okD(x,P.dmin-1,P.dmax+1);i++){ix=(ix+1)%pool.length;x=pool[ix];}L=x;pe=true;}   // another instrument answers
+  }
+  else if(si===2){
+    deg=INTD[P.minor][bi];const pool=['flute','clarinet','harp','cello'];let ix=P.ri%4,x=pool[ix];
+    for(let i=0;i<4&&!okD(x,-2,9);i++){ix=(ix+1)%4;x=pool[ix];}runI=x;L=x;
+  }
+  else{deg=[0,0,3,0][bi];if(bi<2){seq=T.M[0];L=mI;}else if(bi===2){seq=T.C;L=mI;pe=true;}}
+  const pcs=chordAt(sc,cr,deg,SEXT[si]),rt=pcs[0];
+  const ev=[],E=(inst,midi,b,d,g,pan,lead)=>{
+    d=Math.min(d,BL-b-.03);if(d<.16/spb||b>=BL)return null;                                      // never run past the bar end
+    if(!lead){const r=RNG[INST[inst][0]];if(r){while(midi<r[0]-2)midi+=12;while(midi>r[1]+2)midi-=12;}}
+    const o={inst,midi,b,d,g,pan,lead:lead?1:0};ev.push(o);return o;};
+  const fitR=(inst,m)=>{const r=RNG[INST[inst][0]];if(!r)return m;while(m<r[0]-3)m+=12;while(m>r[1]+3)m-=12;return m;};
+  const WIND=['oboe','clarinet','flute','horn','bassoon'].includes(L),soft=L?.85:1;
+
+  // ---- accompaniment: one string voice and one wind at a time; every pitch locked to the chord or scale ----
+  if(final){
+    const H=(FADE+.8)/spb;
+    E('cello',rt-12,0,H,.24*dyn,-.2);E('flute',rt+12,0,H,.2*dyn,.14);
+    [rt,pcs[2],rt+12,pcs[1]+12,pcs[2]+12,rt+24].forEach((m,i)=>E('harp',m,i*.5,5,.4*dyn,.25));
+  }else{
+    if(!P.str||bi%2===0){const o=BASS[si];P.str=o[Math.floor(rnd()*o.length)];}
+    if(L==='cello')E('harp',rt-12,0,BL,.3*dyn,.1);
+    else if(P.str==='pedal')E('contrabass',rt-12,0,BL,.26*dyn*soft,0);
+    else if(P.str==='cello')E('cello',rt-12,0,BL,.2*dyn*soft,-.2);
+    else{
+      const w=P.str,app=dp(deg+(rnd()<.5?-1:1)),pz=(m,b,g)=>E('celloPizz',m-12,b,.9,g*dyn*soft,-.06);
+      pz(rt,0,.28);
+      if(w==='pizz'){pz(pcs[2],1,.18);pz(rt,2,.2);}
+      else if(w==='metro'){pz(rt,1,.22);pz(rt,2,.22);}
+      else{pz(rnd()<.5?pcs[2]:pcs[1],1,.2);pz(app,2,.18);}
+    }
+    if(L!=='harp'){
+      if(!P.arp||bi%2===0){const o=ARPS[si];P.arp=o[Math.floor(rnd()*o.length)];}
+      const nv=Math.min(pcs.length,SNV[si]),r0=fit(rt,48,59),vs=pcs.slice(0,nv).map((p,i)=>above(p,r0)+(i>=3?12:0)).sort((a,b)=>a-b),pat=PAT[P.arp];
+      pat.forEach(([pos,ix],i)=>{const nx=pat[i+1]?pat[i+1][0]:9;E('harp',vs[Math.min(ix,nv-1)],pos/3,(nx-pos)/3*1.3,(i?.3:.42)*dyn*soft,.25);});
+    }
+    if(!WIND&&si!==4){if(bi%2===0)E('horn',rt-12,0,BL,.12*dyn,-.14);else E('clarinet',pcs[1]+12,.5,BL-.6,.08*dyn,.2);}
+  }
+
+  // ---- melody: motifs/answers, with a canon second voice (3rd or 6th below, 1-2 beats later) ----
+  if(seq&&L){
+    let t=0,pos=0;const last=seq.length-1,hair=(si===1||si===3)?HAIR[bi%3]:1,cn=P.delay;
+    seq.forEach(([d,u,ap],idx)=>{
+      let dur=u/3;if(idx===last&&pe)dur=Math.max(.34,dur-1/3);                                    // breathing window at every phrase end
+      const o=E(L,pit(L,d),t,dur*.98,(L==='harp'?.38:L==='cello'?.27:.29)*dyn*hair,-.05,1);
+      if(o){o.st=pos%3===0?1:0;o.ap=ap?1:0;
+        if(o.st&&!ap&&L!=='harp'){
+          const c1=snap(d-2,deg,rnd);if(t+cn<BL-.5)E('harp',dp(c1),t+cn,.9,.17*dyn,.25);
+          if(si===3){const c2=snap(d-5,deg,rnd);if(t+cn+1<BL-.5)E('harp',dp(c2),t+cn+1,.9,.14*dyn,.3);}}}
+      t+=u/3;pos+=u;
+    });
+  }
+  if(si===2&&runI){                                                                                // interlude: one instrument runs down or up the scale
+    const dir=(P.form&1)?1:-1,b0=dir<0?9-bi:-2+bi;
+    for(let x=0;x<9;x++){let d=dir<0?b0-x:b0+x;if(x%3===0)d=snap(d,deg,rnd);const o=E(runI,pit(runI,d),x/3,.33,.27*dyn,-.05,1);if(o){o.st=x%3===0?1:0;o.ap=0;}}
+  }
+  const out=ev.filter(a=>a.lead||!ev.some(m=>m.lead&&m.st&&!m.ap&&a.b<=m.b+.02&&a.b+a.d>m.b&&ic1(a.midi,m.midi)));
+  const scp=sc.map(x=>(cr+x)%12);
+  return{k,si,kind:SECN[si],bi,n:SLEN[si],of:NB,events:out,spb,beats:BL,final,prep:false,mod:0,mm:sc[2]===3?'m':'M',cr,chord:pcs.slice(0,3).map(pc12),
+    allowed:[...new Set([...scp,...pcs.map(pc12)])],label:`№${pieceNo+1} · ${NN[cr%12]} ${sc[2]===3?'minor':'major'} · ${SECN[si]} · ${L||'tutti'} · ${P.bpm} BPM`};
+}
+function planPiece(seed){
+  const P=newPiece(seed),bars=[],fade=2.5+val('codaSlider')/100;let t=0;
+  for(let k=0;k<NB;k++){const b=planBar(P,k);b.t0=t;t+=b.final?fade+REST_S:BEATS*b.spb;bars.push(b);}
+  return{P,bars,total:t,fade};
+}
+
+// ================= DESIGN LOOP: compose -> test every rule -> redesign until it passes =================
+function validate(pc,unique){
+  const{P,bars}=pc,T=P.tune,bad=[],add=m=>{if(!bad.includes(m))bad.push(m);},ht=pc12(bars[0].cr)+bars[0].mm;
+  if(bars.length!==NB)add('bars');if(P.bpm<54||P.bpm>62)add('tempo');if(pc.total<150||pc.total>235)add('duration');
+  if(bars[NB-1].chord[0]+bars[NB-1].mm!==ht)add('final chord not tonic');
+  // the tune: compact, stepwise, one peak, recovered leaps, repeated rhythm
+  const ds=T.M.flatMap(s=>s.map(x=>x[0])),mx=Math.max(...ds),ivm=T.M.map(s=>s.slice(1).map((x,i)=>x[0]-s[i][0])),iv=ivm.flat();
+  if(ds.length<9||ds.length>20)add('theme size');if(mx-Math.min(...ds)>8)add('theme span');
+  if(ds[0]===mx||ds.filter(x=>x===mx).length>3)add('theme peak');
+  if(iv.some(x=>Math.abs(x)>4))add('theme big leap');if(iv.filter(x=>Math.abs(x)>=3).length>3)add('theme leaps');
+  ivm.forEach(a=>a.forEach((x,i)=>{if(Math.abs(x)>=3&&a[i+1]!==undefined&&!(Math.abs(a[i+1])<=2&&Math.sign(a[i+1])!==Math.sign(x)))add('leap not recovered');}));
+  for(let g=0;g<3;g++)if(Math.abs(T.M[g+1][0][0]-T.M[g][T.M[g].length-1][0])>5)add('motif join leap');
+  if(iv.filter(x=>Math.abs(x)<=1).length/iv.length<.5)add('theme not stepwise');
+  if(new Set(T.M.map(s=>s.map(x=>x[1]).join())).size>3)add('no rhythmic motif');
+  const line=[];for(let g=0;g<4;g++)line.push(T.M[g],T.M[g],T.V[g]);const pd=line.flatMap(s=>s.map(x=>x[0]));
+  for(let i=2;i<pd.length;i++)if(pd[i]===pd[i-1]&&pd[i]===pd[i-2])add('repeated note');
+  pc.rsig=iv.join()+'|'+T.M.map(s=>s.map(x=>x[1]).join()).join('/');pc.sig=ht+'|'+T.M.map(s=>s.map(x=>x[0]+':'+x[1]).join()).join('/')+'|'+P.circ;pc.tonic=ht;
+  // bars: chord tones on strong beats, resolved appoggiaturas, no clashes, in range, one wind + one string, inside the bar
+  bars.forEach(b=>{
+    const Ls=b.events.filter(e=>e.lead),fam={w:[],s:[]};
+    b.events.forEach(e=>{
+      if(e.b+e.d>b.beats+1e-6)add('note past bar end');
+      if(!b.allowed.includes(pc12(e.midi)))add('note outside chord/scale');
+      const f=FAM[e.inst];if(f)fam[f].push(e);
+    });
+    for(const f in fam){const a=fam[f].sort((x,y)=>x.b-y.b);for(let i=1;i<a.length;i++)if(a[i-1].inst!==a[i].inst&&a[i-1].b+a[i-1].d-a[i].b>.02){add(f==='w'?'two winds overlap':'two strings overlap');break;}}
+    Ls.forEach((e,j)=>{
+      if(e.st&&!e.ap&&!b.chord.includes(pc12(e.midi)))add('strong beat off-chord');
+      if(e.ap){const x=Ls[j+1];if(!x||Math.abs(x.midi-e.midi)>2||!b.chord.includes(pc12(x.midi)))add('appoggiatura unresolved');}
+      const r=RNG[INST[e.inst][0]];if(r&&(e.midi<r[0]-3||e.midi>r[1]+3))add('soloist out of range');
+      if(e.st&&!e.ap)b.events.forEach(a=>{if(!a.lead&&a.b<=e.b+.02&&a.b+a.d>e.b&&ic1(a.midi,e.midi))add('semitone clash');});
+    });
+  });
+  // form: motif twice, line twice, stanza repeated, prelude previews the tune, interlude runs one way
+  const sg=b=>b.events.filter(e=>e.lead).map(e=>pc12(e.midi)+':'+Math.round(e.d*30)+':'+e.b.toFixed(2)).join(','),K1=SLEN[0],K2=SLEN[0]+SLEN[1]+SLEN[2];
+  for(let j=0;j<24;j++){
+    const r=j%12,p=r%3;
+    if(p===1&&(sg(bars[K1+j])!==sg(bars[K1+j-1])||sg(bars[K2+j])!==sg(bars[K2+j-1])))add('motif not repeated twice');
+    if(r<11&&sg(bars[K1+j])!==sg(bars[K2+j]))add('stanza repeat differs');
+    if(j<12&&r<11&&sg(bars[K1+j])!==sg(bars[K1+j+12]))add('line repeat differs');
+  }
+  for(let x=0;x<3;x++)if(sg(bars[1+x])!==sg(bars[K1+x]))add('prelude does not preview the tune');
+  const dir=(P.form&1)?1:-1;
+  for(let x=0;x<4;x++){const Ls=bars[SLEN[0]+SLEN[1]+x].events.filter(e=>e.lead);if(Ls.length<2||Math.sign(Ls[Ls.length-1].midi-Ls[0].midi)!==dir)add('interlude direction');}
+  if(unique){
+    const H=LASTS.h,pv=H[H.length-1];
+    if(H.some(x=>x.sig===pc.sig))add('duplicate piece');if(H.some(x=>x.rsig===pc.rsig))add('similar tune');
+    if(pv){if(pv.circ===P.circ)add('same chord circle');if(pv.form===P.form)add('same form');if(pv.root===pc12(bars[0].cr))add('same tonic');}
+  }
+  return bad;
+}
+function designPiece(seed,unique){
+  let best=null;
+  for(let k=0;k<80;k++){
+    const s=k===0?seed:((Math.imul(seed|0,2654435761)+k*40503)>>>0)%1000000000;let pc;
+    try{pc=planPiece(s);}catch(err){console.error(err);continue;}
+    pc.seed=s;pc.tries=k+1;pc.issues=validate(pc,unique);
+    if(!pc.issues.length)return pc;
+    if(!best||pc.issues.length<best.issues.length)best=pc;
+  }
+  return best;
+}
+
+// ================= TRANSPORT SCHEDULING (Tone.Transport + Tone.Draw) =================
+function tm(bar,b){
+  if(bar.final)return bar.t0+b*bar.spb;
+  const i=Math.min(2,Math.floor(b));let t=bar.t0;for(let j=0;j<i;j++)t+=RUB[j]*bar.spb;return t+(b-i)*RUB[i]*bar.spb;
+}
+const planetOf=i=>i==='clarinet'?'oboe':i==='bassoon'?'cello':i;
+function pulse(inst,midi){const p=planets.find(x=>x.inst===planetOf(inst));if(p)p.pulse=1;hudInst.textContent=inst.toUpperCase()+' · '+midiName(midi);}
+function setHud(bar){hudChord.textContent=bar.label;curSec=SCUR[bar.si];$('prog').style.width=((bar.k+1)/bar.of*100)+'%';}
+function schedulePiece(pc,T0){
+  const Tp=Tone.Transport;pc.T0=T0;
+  Tp.schedule(t=>{eng.pieceG.gain.cancelScheduledValues(t);eng.pieceG.gain.setValueAtTime(1,t);},Math.max(0,T0-.05));
+  pc.bars.forEach(bar=>{
+    Tp.schedule(t=>Tone.Draw.schedule(()=>setHud(bar),t),T0+bar.t0);
+    bar.events.forEach(e=>{
+      const s=T0+tm(bar,e.b),d=Math.max(.16,tm(bar,Math.min(e.b+e.d,bar.beats))-tm(bar,e.b)),note=Tone.Frequency(e.midi,'midi').toNote(),vel=Math.min(1,e.g*2.4);
+      Tp.schedule(t=>{eng.S[e.inst].smp.triggerAttackRelease(note,d,t,vel);if(e.lead)Tone.Draw.schedule(()=>pulse(e.inst,e.midi),t);},s);
+    });
+  });
+  const last=pc.bars[pc.bars.length-1],Tn=T0+pc.total;
+  Tp.schedule(t=>eng.pieceG.gain.rampTo(0,pc.fade,t),T0+last.t0+.4);           // soft fade-out, then 3 s of silence
+  Tp.schedule(t=>{Tone.Draw.schedule(()=>{hudChord.textContent='designing next piece…';},t);openPiece(designPiece(randSeed(),true),Tn);},Tn-REST_S);
+}
+function openPiece(pc,T0){
+  pieceNo++;LASTS.h.push({sig:pc.sig,rsig:pc.rsig,circ:pc.P.circ,form:pc.P.form,root:pc12(pc.bars[0].cr)});if(LASTS.h.length>6)LASTS.h.shift();saveLasts();cur=pc;schedulePiece(pc,T0);
+  Tone.Draw.schedule(()=>{$('seedInp').value=pc.seed;hudChord.textContent=`№${pieceNo} · ${pc.issues.length?'closest design ('+pc.issues[0]+')':'✓ passed every test'} · ${pc.tries} design${pc.tries>1?'s':''}`;},Tone.now());
+}
+function haltAll(){
+  const Tp=Tone.Transport;Tp.stop();Tp.cancel(0);Tone.Draw.cancel(0);
+  for(const k in eng.S)eng.S[k].smp.releaseAll();eng.pieceG.gain.cancelScheduledValues(0);eng.pieceG.gain.value=1;
+}
+function startFresh(seed,uniq){
+  haltAll();cur=null;const pc=designPiece(seed,!!uniq);openPiece(pc,.3);Tone.Transport.start();running=true;playBtn.textContent='❚❚';
+}
+async function toggle(){
+  if(!eng){
+    playBtn.disabled=true;
+    try{await buildEngine();}catch(e){console.error(e);const L=$('loading');L.style.display='flex';L.textContent='Audio error: '+e.message+' (tap to dismiss)';L.onclick=()=>L.style.display='none';playBtn.disabled=false;return;}
+    playBtn.disabled=false;{const sd=Number($('seedInp').value);startFresh(sd||randSeed(),!sd);}return;
+  }
+  if(running){running=false;Tone.Transport.pause();for(const k in eng.S)eng.S[k].smp.releaseAll();playBtn.textContent='▶';}
+  else{running=true;Tone.Transport.start();playBtn.textContent='❚❚';}
+}
+const restart=()=>{if(!eng){toggle();return;}{const sd=Number($('seedInp').value);startFresh(sd||randSeed(),!sd);}};
+
+// ================= CONTROLS, MIDI, RECORDING =================
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+const vlq=n=>{const b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b;};
+$('midiBtn').onclick=()=>{
+  if(!cur)return;const prog={oboe:68,clarinet:71,flute:73,harp:46,horn:60,bassoon:70,cello:42,celloPizz:45,contrabass:43},names=Object.keys(prog),ev=[];
+  names.forEach((k,i)=>ev.push([0,-1,i,prog[k],0]));
+  cur.bars.forEach(bar=>bar.events.forEach(e=>{const ch=names.indexOf(e.inst),a=Math.round(tm(bar,e.b)*960),b=Math.max(a+1,Math.round(tm(bar,Math.min(e.b+e.d,bar.beats))*960));
+    ev.push([a,1,ch,Math.round(e.midi),Math.max(1,Math.min(127,Math.round(Math.min(1,e.g*2.4)*110)))],[b,0,ch,Math.round(e.midi),0]);}));
+  ev.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);
+  const tr=[0,0xFF,0x51,3,0x07,0xA1,0x20];let pv=0;
+  ev.forEach(([t,ty,ch,a,b])=>{tr.push(...vlq(t-pv));pv=t;if(ty===-1)tr.push(0xC0|ch,a);else if(ty===1)tr.push(0x90|ch,a,b);else tr.push(0x80|ch,a,0);});
+  tr.push(0,0xFF,0x2F,0);const L=tr.length;
+  download(new Blob([new Uint8Array([0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,0x01,0xE0,0x4D,0x54,0x72,0x6B,(L>>>24)&255,(L>>>16)&255,(L>>>8)&255,L&255,...tr])],{type:'audio/midi'}),'harmony-builder-'+cur.seed+'.mid');
+};
+let recOn=false;
+$('recBtn').onclick=async()=>{
+  if(!eng)return;
+  if(!recOn){eng.rec.start();recOn=true;$('recBtn').textContent='Stop';}
+  else{const b=await eng.rec.stop();recOn=false;$('recBtn').textContent='Rec';download(b,'harmony-builder-'+(cur?cur.seed:'rec')+'.webm');}
+};
+playBtn.addEventListener('click',toggle);$('restartBtn').addEventListener('click',restart);
+$('gearBtn').addEventListener('click',()=>$('panel').classList.toggle('open'));
+$('gainSlider').addEventListener('input',e=>{$('gainVal').textContent=e.target.value+'%';applyGain();});
+$('reverbSlider').addEventListener('input',e=>{if(eng)eng.rev.wet.value=e.target.value/100;});
+$('echoSlider').addEventListener('input',e=>{if(eng)eng.fd.wet.value=e.target.value/100;});
+$('warmSlider').addEventListener('input',applyWarm);
+document.querySelectorAll('[data-inst]').forEach(el=>el.addEventListener('input',()=>applyInst(el)));
+const toggleFS=()=>{const el=$('stage');if(!document.fullscreenElement)el.requestFullscreen?.();else document.exitFullscreen?.();};
+$('fsBtn').onclick=toggleFS;
+addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','BUTTON','SUMMARY','TEXTAREA'].includes(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();toggle();}else if(e.key==='f'||e.key==='F')toggleFS();else if(e.key==='r'||e.key==='R')restart();
+});
+</script>
+</body>
+</html>
