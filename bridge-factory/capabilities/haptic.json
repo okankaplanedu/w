@@ -1,0 +1,5 @@
+{ "id": "haptic", "version": 1,
+  "flutterPackages": {},
+  "permissions": { "android": ["android.permission.VIBRATE"], "ios": {} },
+  "events": {},
+  "actions": { "haptic.light": { "params": {} }, "haptic.heavy": { "params": {} } } }

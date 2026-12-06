@@ -1,0 +1,22 @@
+{ "schemaVersion": 1,
+  "app": { "name": "Alışkanlık", "id": "aliskanlik" },
+  "vars": [
+    { "id": "seri", "type": "int", "default": 0, "persist": true },
+    { "id": "bugunTamam", "type": "bool", "default": false }
+  ],
+  "screens": [{ "id": "ana", "title": "Bugün", "body": [
+    { "type": "text", "value": "Seri: {seri} gün" },
+    { "type": "button", "id": "tamam", "label": "Tamamladım" }
+  ] }],
+  "rules": [
+    { "on": { "event": "app.start" },
+      "do": [{ "action": "notify.schedule", "at": "07:00", "text": "Bugünkü hedefini unutma",
+        "onDenied": [{ "action": "ui.toast", "text": "Bildirim izni kapalı" }] }] },
+    { "on": { "event": "button.tap", "target": "tamam" },
+      "if": { "op": "not", "args": [{ "var": "bugunTamam" }] },
+      "do": [
+        { "action": "var.add", "var": "seri", "value": 1 },
+        { "action": "var.set", "var": "bugunTamam", "value": true },
+        { "action": "haptic.light" }
+      ] }
+  ] }

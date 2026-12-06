@@ -1,0 +1,9 @@
+{ "id": "notify", "version": 1,
+  "flutterPackages": { "flutter_local_notifications": "any" },
+  "permissions": { "android": ["android.permission.POST_NOTIFICATIONS"], "ios": {} },
+  "events": {},
+  "actions": {
+    "notify.schedule": { "params": { "at": "time", "text": "string" }, "requiresOnDenied": true },
+    "notify.cancelAll": { "params": {} }
+  },
+  "fallback": "ui.toast" }

@@ -1,0 +1,12 @@
+{
+  "name": "bridge-factory",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "JSON (IR) -> Flutter/Dart + C++ FFI köprü üreticisi iskeleti",
+  "bin": { "bridge": "src/cli.js" },
+  "scripts": {
+    "test": "node tests/run.js",
+    "catalog": "node src/cli.js catalog",
+    "validate": "node src/cli.js validate"
+  }
+}

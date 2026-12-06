@@ -1,0 +1,9 @@
+{ "id": "timer", "version": 1,
+  "flutterPackages": {},
+  "permissions": { "android": [], "ios": {} },
+  "events": { "timer.tick": { "target": "string" } },
+  "actions": {
+    "timer.start": { "params": { "id": "string", "everyMs": "int" },
+      "dart": "TimerBridge.start({id}, {everyMs}, () => dispatch('timer.tick', {id}))" },
+    "timer.stop": { "params": { "id": "string" }, "dart": "TimerBridge.stop({id})" }
+  } }

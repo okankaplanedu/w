@@ -1,0 +1,3 @@
+{ "schemaVersion": 1, "app": { "name": "X", "id": "x" }, "vars": [],
+  "screens": [{ "id": "ana", "title": "A", "body": [{ "type": "text", "value": "x" }] }],
+  "rules": [{ "on": { "event": "app.start" }, "do": [{ "action": "notify.schedule", "at": "07:00", "text": "Merhaba" }] }] }

@@ -1,0 +1,4 @@
+{ "schemaVersion": 1, "app": { "name": "X", "id": "x" },
+  "vars": [{ "id": "skor", "type": "int", "default": 0 }],
+  "screens": [{ "id": "ana", "title": "A", "body": [{ "type": "button", "id": "b", "label": "+" }] }],
+  "rules": [{ "on": { "event": "button.tap", "target": "b" }, "do": [{ "action": "var.add", "var": "skorr", "value": 1 }] }] }

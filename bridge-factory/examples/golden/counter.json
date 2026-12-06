@@ -1,0 +1,9 @@
+{ "schemaVersion": 1,
+  "app": { "name": "Sayaç", "id": "sayac" },
+  "vars": [{ "id": "skor", "type": "int", "default": 0 }],
+  "screens": [{ "id": "ana", "title": "Ana Ekran", "body": [
+    { "type": "text", "value": "Skor: {skor}" },
+    { "type": "button", "id": "arttir", "label": "+1" }
+  ] }],
+  "rules": [{ "on": { "event": "button.tap", "target": "arttir" },
+    "do": [{ "action": "var.add", "var": "skor", "value": 1 }] }] }

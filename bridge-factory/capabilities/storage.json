@@ -1,0 +1,5 @@
+{ "id": "storage", "version": 1, "implicit": true,
+  "flutterPackages": { "shared_preferences": "any" },
+  "permissions": { "android": [], "ios": {} },
+  "events": {}, "actions": {},
+  "note": "persist:true olan değişkenler bu köprüyü otomatik kullanır." }
